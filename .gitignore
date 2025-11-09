@@ -2,3 +2,5 @@
 **/web-app/token.json
 **/web-app/credentials.json
 **/web-app/node_modules/
+**/qdrant_storage
+**/.venv

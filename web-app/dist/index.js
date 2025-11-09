@@ -49,11 +49,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const googleapis_1 = require("googleapis");
 const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const app = (0, express_1.default)();
 const PORT = 3000;
 // Replace these with values from your Google Cloud OAuth client
 const dotenv = __importStar(require("dotenv"));
-dotenv.config();
+// dotenv.config();
+dotenv.config({ path: path_1.default.resolve(__dirname, '../../.env') });
 // Now you can access your environment variables using process.env
 const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
@@ -98,6 +100,28 @@ function findPlainTextPart(part) {
     }
     return null;
 }
+function getEmailById(messageIds, gmail) {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            let emails = [];
+            for (const messageId of messageIds) {
+                // Correct usage of the Gmail API get method
+                const res = yield gmail.users.messages.get({
+                    userId: 'me', // Ensure 'me' is always a valid string
+                    id: messageId, // Pass the message ID here
+                });
+                console.log(messageId);
+                // Now, res contains the email details
+                emails.push(res.data);
+            }
+            console.log(emails);
+            return emails;
+        }
+        catch (error) {
+            console.error('Error fetching email:', error);
+        }
+    });
+}
 // Step 3: Fetch Gmail messages
 function listEmails(auth) {
     return __awaiter(this, void 0, void 0, function* () {
@@ -107,37 +131,25 @@ function listEmails(auth) {
             userId: 'me',
             maxResults: 5,
         });
-        const messages = res.data.messages;
-        if (!messages) {
-            console.log('No emails found.');
-            return;
+        const messageIds = ((_b = (_a = res.data) === null || _a === void 0 ? void 0 : _a.messages) === null || _b === void 0 ? void 0 : _b.map(msg => msg.id)) || [];
+        if (messageIds.length === 0) {
+            console.log("No messages found.");
+            return; // Return early if no messages exist
         }
-        console.log('\n📬 Your latest emails:');
+        const emails = getEmailById(messageIds, gmail);
+        // console.log('\n📬 Your latest emails:');
         // for (const msg of messages) {
         //   const msgData = await gmail.users.messages.get({
         //     userId: 'me',
         //     id: msg.id!,
-        //     format: 'metadata',
-        //     metadataHeaders: ['Subject'],
+        //     format: 'full',
         //   });
-        //
         //   const headers = msgData.data.payload?.headers || [];
         //   const subject = headers.find(h => h.name === 'Subject')?.value;
-        //   console.log('•', subject);
+        //   const body = findPlainTextPart(msgData.data.payload) || '(no plain text body found)';
+        //   console.log('• Subject:', subject);
+        //   console.log('  Body:', body);
         // }
-        // console.log(messages)
-        for (const msg of messages) {
-            const msgData = yield gmail.users.messages.get({
-                userId: 'me',
-                id: msg.id,
-                format: 'full',
-            });
-            const headers = ((_a = msgData.data.payload) === null || _a === void 0 ? void 0 : _a.headers) || [];
-            const subject = (_b = headers.find(h => h.name === 'Subject')) === null || _b === void 0 ? void 0 : _b.value;
-            const body = findPlainTextPart(msgData.data.payload) || '(no plain text body found)';
-            console.log('• Subject:', subject);
-            console.log('  Body:', body);
-        }
     });
 }
 app.listen(PORT, () => {
